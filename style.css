@@ -1,265 +1,155 @@
-const boardEl = document.getElementById('board');
-const statusEl = document.getElementById('status');
-const game = new Chess();
+:root {
+    --bg-color: #1e1e24;
+    --panel-color: #2b2b36;
+    --text-color: #f0f0f5;
+    --accent: #4caf50;
+    --light-sq: #ebecd0;
+    --dark-sq: #739552;
+    --highlight: rgba(255, 255, 0, 0.5);
+    --possible: rgba(0, 0, 0, 0.2);
+}
 
-let selectedSquare = null;
-let possibleMoves = [];
-let mode = 'ai';
-let playerColor = 'w';
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+}
 
-let peer = null;
-let conn = null;
+h1 { margin-top: 0; }
 
-const pieceSymbols = {
-    'p': '♟', 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚',
-    'P': '♙', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔'
-};
+.container {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+}
 
-function renderBoard() {
-    boardEl.innerHTML = '';
-    const board = game.board();
-    const isFlipped = (mode === 'online' && playerColor === 'b');
+#board {
+    display: grid;
+    grid-template-columns: repeat(8, 60px);
+    grid-template-rows: repeat(8, 60px);
+    border: 5px solid #3c3c4a;
+    border-radius: 4px;
+    user-select: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
 
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            const row = isFlipped ? 7 - r : r;
-            const col = isFlipped ? 7 - c : c;
+.square {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 44px;
+    cursor: pointer;
+    position: relative;
+}
 
-            const squareName = String.fromCharCode(97 + col) + (8 - row);
-            const piece = board[row][col];
+.light { background-color: var(--light-sq); color: #000; }
+.dark { background-color: var(--dark-sq); color: #000; }
+.selected { background-color: var(--highlight) !important; }
 
-            const sqEl = document.createElement('div');
-            sqEl.className = 'square ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
-            sqEl.dataset.square = squareName;
+.possible::after {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background-color: var(--possible);
+    border-radius: 50%;
+    position: absolute;
+}
 
-            if (selectedSquare === squareName) sqEl.classList.add('selected');
-            if (possibleMoves.includes(squareName)) sqEl.classList.add('possible');
+.controls {
+    background-color: var(--panel-color);
+    padding: 20px;
+    border-radius: 8px;
+    width: 300px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
 
-            if (piece) {
-                const symbolKey = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
-                sqEl.textContent = pieceSymbols[symbolKey];
-            }
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid #444;
+    padding-bottom: 15px;
+}
 
-            sqEl.onclick = () => onSquareClick(squareName);
-            boardEl.appendChild(sqEl);
-        }
+.control-group:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+hr {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid #444;
+    margin: 5px 0;
+}
+
+select, input, button {
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+    font-size: 14px;
+}
+
+select, input {
+    background-color: #1e1e24;
+    color: white;
+    border: 1px solid #555;
+}
+
+button {
+    background-color: var(--accent);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover { background-color: #45a049; }
+button.secondary { background-color: #3b82f6; }
+button.secondary:hover { background-color: #2563eb; }
+
+#status {
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px;
+    background: #1e1e24;
+    border-radius: 5px;
+}
+
+.online-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#my-id {
+    font-family: monospace;
+    background: #111;
+    padding: 8px;
+    border-radius: 4px;
+    word-break: break-all;
+    font-size: 12px;
+    color: #4caf50;
+}
+
+@media (max-width: 600px) {
+    #board {
+        grid-template-columns: repeat(8, 42px);
+        grid-template-rows: repeat(8, 42px);
     }
-    updateStatus();
+    .square { width: 42px; height: 42px; font-size: 32px; }
 }
-
-function onSquareClick(square) {
-    if (game.game_over()) return;
-    if (mode === 'ai' && game.turn() !== 'w') return;
-    if (mode === 'online' && game.turn() !== playerColor) return;
-    if (mode === 'online' && !conn) {
-        alert('Сначала подключитесь к другу!');
-        return;
-    }
-
-    if (possibleMoves.includes(square)) {
-        const moveObj = { from: selectedSquare, to: square, promotion: 'q' };
-        const move = game.move(moveObj);
-        
-        if (move) {
-            selectedSquare = null;
-            possibleMoves = [];
-            renderBoard();
-
-            if (mode === 'ai') {
-                setTimeout(makeAIMove, 250);
-            } else if (mode === 'online' && conn) {
-                conn.send({ type: 'move', move: moveObj });
-            }
-            return;
-        }
-    }
-
-    const piece = game.get(square);
-    if (piece && piece.color === game.turn()) {
-        selectedSquare = square;
-        const moves = game.moves({ square: square, verbose: true });
-        possibleMoves = moves.map(m => m.to);
-    } else {
-        selectedSquare = null;
-        possibleMoves = [];
-    }
-    renderBoard();
-}
-
-function updateStatus() {
-    let status = '';
-    const turn = game.turn() === 'w' ? 'Белых' : 'Черных';
-
-    if (game.in_checkmate()) {
-        status = `Мат! Победили ${game.turn() === 'w' ? 'Черные' : 'Белые'}`;
-    } else if (game.in_draw()) {
-        status = 'Ничья!';
-    } else {
-        status = `Ход: ${turn}`;
-        if (game.in_check()) status += ' (ШАХ!)';
-    }
-    statusEl.textContent = status;
-}
-
-function startNewGame() {
-    game.reset();
-    selectedSquare = null;
-    possibleMoves = [];
-    playerColor = 'w';
-    renderBoard();
-}
-
-const pieceValues = { 'p': 10, 'n': 30, 'b': 30, 'r': 50, 'q': 90, 'k': 900 };
-
-function evaluateBoard(board) {
-    let total = 0;
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            const p = board[r][c];
-            if (p) {
-                const val = pieceValues[p.type];
-                total += (p.color === 'b' ? val : -val);
-            }
-        }
-    }
-    return total;
-}
-
-function minimax(depth, isMaximizing, alpha, beta) {
-    if (depth === 0 || game.game_over()) {
-        return evaluateBoard(game.board());
-    }
-
-    const moves = game.moves();
-    if (isMaximizing) {
-        let maxEval = -Infinity;
-        for (let move of moves) {
-            game.move(move);
-            const ev = minimax(depth - 1, false, alpha, beta);
-            game.undo();
-            maxEval = Math.max(maxEval, ev);
-            alpha = Math.max(alpha, ev);
-            if (beta <= alpha) break;
-        }
-        return maxEval;
-    } else {
-        let minEval = Infinity;
-        for (let move of moves) {
-            game.move(move);
-            const ev = minimax(depth - 1, true, alpha, beta);
-            game.undo();
-            minEval = Math.min(minEval, ev);
-            beta = Math.min(beta, ev);
-            if (beta <= alpha) break;
-        }
-        return minEval;
-    }
-}
-
-function makeAIMove() {
-    if (game.game_over()) return;
-    const level = document.getElementById('ai-level').value;
-    const moves = game.moves();
-    let chosenMove = null;
-
-    if (level === '1') {
-        chosenMove = moves[Math.floor(Math.random() * moves.length)];
-    } else if (level === '2') {
-        let bestVal = -Infinity;
-        moves.sort(() => Math.random() - 0.5);
-        for (let move of moves) {
-            game.move(move);
-            const val = evaluateBoard(game.board());
-            game.undo();
-            if (val > bestVal) {
-                bestVal = val;
-                chosenMove = move;
-            }
-        }
-    } else {
-        let bestVal = -Infinity;
-        moves.sort(() => Math.random() - 0.5);
-        for (let move of moves) {
-            game.move(move);
-            const val = minimax(2, false, -Infinity, Infinity);
-            game.undo();
-            if (val > bestVal) {
-                bestVal = val;
-                chosenMove = move;
-            }
-        }
-    }
-
-    game.move(chosenMove);
-    renderBoard();
-}
-
-function toggleMode() {
-    mode = document.getElementById('game-mode').value;
-    const aiBox = document.getElementById('ai-settings');
-    const onlineBox = document.getElementById('online-settings');
-
-    if (mode === 'ai') {
-        aiBox.style.display = 'flex';
-        onlineBox.style.display = 'none';
-        startNewGame();
-    } else {
-        aiBox.style.display = 'none';
-        onlineBox.style.display = 'flex';
-        initPeer();
-    }
-}
-
-function initPeer() {
-    if (peer) return;
-    peer = new Peer();
-
-    peer.on('open', (id) => {
-        document.getElementById('my-id').textContent = id;
-    });
-
-    peer.on('connection', (connection) => {
-        conn = connection;
-        playerColor = 'w';
-        game.reset();
-        setupConnectionHandlers();
-        alert('Друг подключился! Вы играете Белыми.');
-        renderBoard();
-    });
-}
-
-function connectToFriend() {
-    const friendId = document.getElementById('friend-id').value.trim();
-    if (!friendId) return alert('Введите ID друга');
-
-    conn = peer.connect(friendId);
-    playerColor = 'b';
-    game.reset();
-
-    conn.on('open', () => {
-        setupConnectionHandlers();
-        alert('Подключено! Вы играете Черными.');
-        renderBoard();
-    });
-}
-
-function setupConnectionHandlers() {
-    conn.on('data', (data) => {
-        if (data.type === 'move') {
-            game.move(data.move);
-            renderBoard();
-        }
-    });
-    conn.on('close', () => {
-        alert('Соперник отключился');
-        conn = null;
-    });
-}
-
-function copyId() {
-    const idText = document.getElementById('my-id').textContent;
-    navigator.clipboard.writeText(idText);
-    alert('ID скопирован! Отправьте его другу.');
-}
-
-renderBoard();
