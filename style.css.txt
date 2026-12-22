@@ -1,304 +1,155 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Шахматы: Соло и Онлайн</title>
-    <!-- Библиотека правил шахмат -->
-    <script src="https://cloudflare.com"></script>
-    <!-- Библиотека для P2P онлайн-игры без сервера -->
-    <script src="https://unpkg.com"></script>
-    <style>
-        :root {
-            --bg-color: #1e1e24;
-            --panel-color: #2b2b36;
-            --text-color: #f0f0f5;
-            --accent: #4caf50;
-            --light-sq: #ebecd0;
-            --dark-sq: #739552;
-            --highlight: rgba(255, 255, 0, 0.5);
-            --possible: rgba(0, 0, 0, 0.2);
-        }
+:root {
+    --bg-color: #1e1e24;
+    --panel-color: #2b2b36;
+    --text-color: #f0f0f5;
+    --accent: #4caf50;
+    --light-sq: #ebecd0;
+    --dark-sq: #739552;
+    --highlight: rgba(255, 255, 0, 0.5);
+    --possible: rgba(0, 0, 0, 0.2);
+}
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin: 0;
-            padding: 20px;
-            min-height: 100vh;
-        }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+}
 
-        h1 { margin-top: 0; }
+h1 { margin-top: 0; }
 
-        .container {
-            display: flex;
-            gap: 30px;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: flex-start;
-        }
+.container {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+}
 
-        /* Шахматная доска */
-        #board {
-            display: grid;
-            grid-template-columns: repeat(8, 60px);
-            grid-template-rows: repeat(8, 60px);
-            border: 5px solid #3c3c4a;
-            border-radius: 4px;
-            user-select: none;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
+#board {
+    display: grid;
+    grid-template-columns: repeat(8, 60px);
+    grid-template-rows: repeat(8, 60px);
+    border: 5px solid #3c3c4a;
+    border-radius: 4px;
+    user-select: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
 
-        .square {
-            width: 60px;
-            height: 60px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 44px;
-            cursor: pointer;
-            position: relative;
-        }
+.square {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 44px;
+    cursor: pointer;
+    position: relative;
+}
 
-        .light { background-color: var(--light-sq); color: #000; }
-        .dark { background-color: var(--dark-sq); color: #000; }
-        .selected { background-color: var(--highlight) !important; }
-        
-        /* Точка возможного хода */
-        .possible::after {
-            content: '';
-            width: 18px;
-            height: 18px;
-            background-color: var(--possible);
-            border-radius: 50%;
-            position: absolute;
-        }
+.light { background-color: var(--light-sq); color: #000; }
+.dark { background-color: var(--dark-sq); color: #000; }
+.selected { background-color: var(--highlight) !important; }
 
-        /* Панель управления */
-        .controls {
-            background-color: var(--panel-color);
-            padding: 20px;
-            border-radius: 8px;
-            width: 300px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
+.possible::after {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background-color: var(--possible);
+    border-radius: 50%;
+    position: absolute;
+}
 
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            border-bottom: 1px solid #444;
-            padding-bottom: 15px;
-        }
+.controls {
+    background-color: var(--panel-color);
+    padding: 20px;
+    border-radius: 8px;
+    width: 300px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
 
-        select, input, button {
-            padding: 10px;
-            border-radius: 5px;
-            border: none;
-            font-size: 14px;
-        }
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid #444;
+    padding-bottom: 15px;
+}
 
-        select, input {
-            background-color: #1e1e24;
-            color: white;
-            border: 1px solid #555;
-        }
+.control-group:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
 
-        button {
-            background-color: var(--accent);
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
+hr {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid #444;
+    margin: 5px 0;
+}
 
-        button:hover { background-color: #45a049; }
-        button.secondary { background-color: #3b82f6; }
-        button.secondary:hover { background-color: #2563eb; }
+select, input, button {
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+    font-size: 14px;
+}
 
-        #status {
-            font-size: 16px;
-            font-weight: bold;
-            text-align: center;
-            padding: 10px;
-            background: #1e1e24;
-            border-radius: 5px;
-        }
+select, input {
+    background-color: #1e1e24;
+    color: white;
+    border: 1px solid #555;
+}
 
-        .online-box {
-            display: none;
-            flex-direction: column;
-            gap: 8px;
-        }
+button {
+    background-color: var(--accent);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
 
-        #my-id {
-            font-family: monospace;
-            background: #111;
-            padding: 5px;
-            border-radius: 4px;
-            word-break: break-all;
-            font-size: 12px;
-            color: #4caf50;
-        }
+button:hover { background-color: #45a049; }
+button.secondary { background-color: #3b82f6; }
+button.secondary:hover { background-color: #2563eb; }
 
-        @media (max-width: 600px) {
-            #board {
-                grid-template-columns: repeat(8, 42px);
-                grid-template-rows: repeat(8, 42px);
-            }
-            .square { width: 42px; height: 42px; font-size: 32px; }
-        }
-    </style>
-</head>
-<body>
+#status {
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px;
+    background: #1e1e24;
+    border-radius: 5px;
+}
 
-    <h1>♟️ Шахматы</h1>
+.online-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+}
 
-    <div class="container">
-        <div id="board"></div>
+#my-id {
+    font-family: monospace;
+    background: #111;
+    padding: 8px;
+    border-radius: 4px;
+    word-break: break-all;
+    font-size: 12px;
+    color: #4caf50;
+}
 
-        <div class="controls">
-            <div id="status">Ход белых</div>
-
-            <div class="control-group">
-                <label>Режим игры:</label>
-                <select id="game-mode" onchange="toggleMode()">
-                    <option value="ai">Соло (против компьютера)</option>
-                    <option value="online">Онлайн (с другом по сети)</option>
-                </select>
-            </div>
-
-            <!-- Настройки ИИ -->
-            <div class="control-group" id="ai-settings">
-                <label>Сложность бота:</label>
-                <select id="ai-level">
-                    <option value="1">Легкий (Новичок)</option>
-                    <option value="2" selected>Средний (Любитель)</option>
-                    <option value="3">Сложный (Профи)</option>
-                </select>
-                <button onclick="startNewGame()">Начать новую игру</button>
-            </div>
-
-            <!-- Настройки Онлайна -->
-            <div class="control-group online-box" id="online-settings">
-                <div>Ваш ID для друга:</div>
-                <div id="my-id">Генерация ID...</div>
-                <button class="secondary" onclick="copyId()">Скопировать мой ID</button>
-                <hr style="width:100%; border-color:#444;">
-                <input type="text" id="friend-id" placeholder="Вставьте ID друга сюда">
-                <button onclick="connectToFriend()">Подключиться и играть</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const boardEl = document.getElementById('board');
-        const statusEl = document.getElementById('status');
-        const game = new Chess();
-        
-        let selectedSquare = null;
-        let possibleMoves = [];
-        let mode = 'ai'; // 'ai' или 'online'
-        let playerColor = 'w'; // В онлайне хост играет белыми, гость черными
-        
-        // Переменные для PeerJS (Онлайн)
-        let peer = null;
-        let conn = null;
-
-        // Юникод фигур
-        const pieceSymbols = {
-            'p': '♟', 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚',
-            'P': '♙', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔'
-        };
-
-        // Инициализация доски
-        function renderBoard() {
-            boardEl.innerHTML = '';
-            const board = game.board();
-            
-            // Если играем за черных в онлайне, переворачиваем доску
-            const isFlipped = (mode === 'online' && playerColor === 'b');
-
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const row = isFlipped ? 7 - r : r;
-                    const col = isFlipped ? 7 - c : c;
-
-                    const squareName = String.fromCharCode(97 + col) + (8 - row);
-                    const piece = board[row][col];
-
-                    const sqEl = document.createElement('div');
-                    sqEl.className = 'square ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
-                    sqEl.dataset.square = squareName;
-
-                    if (selectedSquare === squareName) {
-                        sqEl.classList.add('selected');
-                    }
-                    if (possibleMoves.includes(squareName)) {
-                        sqEl.classList.add('possible');
-                    }
-
-                    if (piece) {
-                        const symbolKey = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
-                        sqEl.textContent = pieceSymbols[symbolKey];
-                    }
-
-                    sqEl.onclick = () => onSquareClick(squareName);
-                    boardEl.appendChild(sqEl);
-                }
-            }
-            updateStatus();
-        }
-
-        function onSquareClick(square) {
-            if (game.game_over()) return;
-            
-            // Проверка очереди хода
-            if (mode === 'ai' && game.turn() !== 'w') return;
-            if (mode === 'online' && game.turn() !== playerColor) return;
-            if (mode === 'online' && !conn) {
-                alert('Сначала подключитесь к другу!');
-                return;
-            }
-
-            // Если нажали на клетку для совершения хода
-            if (possibleMoves.includes(square)) {
-                const moveObj = { from: selectedSquare, to: square, promotion: 'q' };
-                const move = game.move(moveObj);
-                
-                if (move) {
-                    selectedSquare = null;
-                    possibleMoves = [];
-                    renderBoard();
-
-                    if (mode === 'ai') {
-                        setTimeout(makeAIMove, 250);
-                    } else if (mode === 'online' && conn) {
-                        conn.send({ type: 'move', move: moveObj });
-                    }
-                    return;
-                }
-            }
-
-            // Выбор фигуры
-            const piece = game.get(square);
-            if (piece && piece.color === game.turn()) {
-                selectedSquare = square;
-                const moves = game.moves({ square: square, verbose: true });
-                possibleMoves = moves.map(m => m.to);
-            } else {
-                selectedSquare = null;
-                possibleMoves = [];
-            }
-            renderBoard();
-        }
-
-        function updateStatus() {
-            let status = '';
+@media (max-width: 600px) {
+    #board {
+        grid-template-columns: repeat(8, 42px);
+        grid-template-rows: repeat(8, 42px);
+    }
+    .square { width: 42px; height: 42px; font-size: 32px; }
+}
