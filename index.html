@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Шахматы: Соло и Онлайн</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cloudflare.com"></script>
+    <script src="https://unpkg.com"></script>
+</head>
+<body>
+
+    <h1>♟️ Шахматы</h1>
+
+    <div class="container">
+        <div id="board"></div>
+
+        <div class="controls">
+            <div id="status">Ход белых</div>
+
+            <div class="control-group">
+                <label for="game-mode">Режим игры:</label>
+                <select id="game-mode" onchange="toggleMode()">
+                    <option value="ai">Соло (против компьютера)</option>
+                    <option value="online">Онлайн (с другом по сети)</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="ai-settings">
+                <label for="ai-level">Сложность бота:</label>
+                <select id="ai-level">
+                    <option value="1">Легкий (Новичок)</option>
+                    <option value="2" selected>Средний (Любитель)</option>
+                    <option value="3">Сложный (Профи)</option>
+                </select>
+                <button onclick="startNewGame()">Начать новую игру</button>
+            </div>
+
+            <div class="control-group online-box" id="online-settings">
+                <div>Ваш ID для друга:</div>
+                <div id="my-id">Генерация ID...</div>
+                <button class="secondary" onclick="copyId()">Скопировать мой ID</button>
+                <hr>
+                <input type="text" id="friend-id" placeholder="Вставьте ID друга сюда">
+                <button onclick="connectToFriend()">Подключиться и играть</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
